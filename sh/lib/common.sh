@@ -7,8 +7,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUILD_ROOT="$ROOT/build"
 CACHE_ROOT="$ROOT/cache"
 
-KERNEL_URL="${SANDERS_KERNEL_URL:-https://gitlab.com/vanadium-oss/msm8953/Mainline/linux.git}"
-KERNEL_REF="${SANDERS_KERNEL_REF:-msm8953/latest}"
+KERNEL_URL="${SANDERS_KERNEL_URL:-https://github.com/Sanders-Revived/linux.git}"
+KERNEL_REF="${SANDERS_KERNEL_REF:-barni2000/7.3/develop}"
 KERNEL_DIR="${SANDERS_KERNEL_CACHE_DIR:-$CACHE_ROOT/sources/linux}"
 FIRMWARE_URL="${SANDERS_FIRMWARE_URL:-https://gitlab.com/vanadium-oss/motorola-msm8953/mainline/sanders-firmware.git}"
 FIRMWARE_REF="${SANDERS_FIRMWARE_REF:-main}"
@@ -190,6 +190,11 @@ ensure_checkpoint() {
   [ -s "$CHECKPOINT/dt.img" ] || die 'Checkpoint QCDT image is missing.'
   [ -s "$CHECKPOINT/boot.img" ] || die 'Checkpoint boot.img is missing.'
   [ -s "$CHECKPOINT/bootimg-info.txt" ] || die 'Checkpoint bootimg-info.txt is missing.'
+  [ -s "$CHECKPOINT/source-report.txt" ] || die 'Checkpoint source report is missing.'
+  grep -Fxq "kernel_url=$KERNEL_URL" "$CHECKPOINT/source-report.txt" || die \
+    'Checkpoint kernel URL differs from the configured source; rebuild the kernel checkpoint.'
+  grep -Fxq "kernel_ref=$KERNEL_REF" "$CHECKPOINT/source-report.txt" || die \
+    'Checkpoint kernel ref differs from the configured source; rebuild the kernel checkpoint.'
   grep -q 'root=PARTUUID=c2f3b3c6-acb4-332f-fe55-920f956be79d' "$CHECKPOINT/bootimg-info.txt" || die \
     'Checkpoint boot image uses an obsolete root device; rebuild the kernel checkpoint.'
 

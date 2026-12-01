@@ -5,7 +5,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 printf 'Project: %s\n' "$ROOT"
 printf 'Kernel URL:   %s\n' "$KERNEL_URL"
 printf 'Kernel cache: %s\n' "$KERNEL_DIR"
-printf 'LK2ND:        separate build (not required by the mainline checkpoint)\n'
+printf 'LK2ND:        required to boot boot.img; build separately, not in checkpoint\n'
 if [ -d "$KERNEL_DIR/.git" ]; then
   printf 'Commit:       %s\n' "$(git -C "$KERNEL_DIR" rev-parse --short HEAD)"
   if ! git -C "$KERNEL_DIR" diff --quiet || \
@@ -29,6 +29,12 @@ fi
 if [ -s "$CHECKPOINT/kernel-release.txt" ]; then
   printf 'Checkpoint: %s (%s)\n' "$CHECKPOINT" "$(cat "$CHECKPOINT/kernel-release.txt")"
   [ ! -s "$CHECKPOINT/source-report.txt" ] || sed -n '1,20p' "$CHECKPOINT/source-report.txt"
+  if grep -Fxq "kernel_url=$KERNEL_URL" "$CHECKPOINT/source-report.txt" 2>/dev/null && \
+     grep -Fxq "kernel_ref=$KERNEL_REF" "$CHECKPOINT/source-report.txt" 2>/dev/null; then
+    printf 'Checkpoint source: matches configured kernel\n'
+  else
+    printf 'Checkpoint source: STALE (rebuild kernel checkpoint)\n'
+  fi
   if grep -q 'root=PARTUUID=c2f3b3c6-acb4-332f-fe55-920f956be79d' "$CHECKPOINT/bootimg-info.txt" 2>/dev/null; then
     printf 'Root device: userdata PARTUUID c2f3b3c6-acb4-332f-fe55-920f956be79d (MMC-number independent)\n'
   else

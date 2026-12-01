@@ -14,9 +14,10 @@ SANDERS MAINLINE BUILDER
   bash sh/build.sh rootfs [debian]
   bash sh/build.sh all [--clean|--reuse]
 
-The builder clones the kernel branch msm8953/latest from
-https://gitlab.com/vanadium-oss/msm8953/Mainline/linux.git into its ignored cache.
-LK2ND is a separate project and is not required for kernel or rootfs builds.
+The builder clones the kernel branch barni2000/7.3/develop from
+https://github.com/Sanders-Revived/linux.git into its ignored cache.
+LK2ND is required to boot boot.img, but its image is built separately and is
+not required to compile the kernel or rootfs.
 The rootfs command builds mainline automatically when its checkpoint is missing
 or invalid. `all --reuse` reuses it when valid and builds it when needed.
 

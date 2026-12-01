@@ -29,8 +29,9 @@ bash sh/build.sh rootfs debian
 O rootfs é somente Debian arm64. O kernel monta a partição `userdata` pelo
 PARTUUID `c2f3b3c6-acb4-332f-fe55-920f956be79d`, sem depender do número
 atribuído ao MMC. Para outro layout, use `SANDERS_BOOT_ROOT=PARTUUID=...`.
-O LK2ND é compilado separadamente no projeto Sanders-Revived/lk2nd; a receita
-Debian e o checkpoint mainline não dependem de `lk2nd.img`.
+O LK2ND é necessário para iniciar o `boot.img` e é compilado separadamente no
+projeto Sanders-Revived/lk2nd. A receita Debian e o checkpoint mainline não
+precisam do arquivo `lk2nd.img` para serem gerados.
 
 O firmware Qualcomm genérico fica desabilitado por padrão para reduzir cerca
 de 305 MiB de payload de outros SoCs. O kernel já embute o firmware A530 e o

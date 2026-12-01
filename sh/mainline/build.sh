@@ -29,7 +29,8 @@ Overrides:
   SANDERS_BOOT_CMDLINE,
   SANDERS_KERNEL_DEBUG_INFO (default: 0)
 
-LK2ND is built separately and is not required for this kernel build.
+LK2ND is required to boot the generated boot.img, but is built separately and
+is not required to compile or checkpoint the mainline kernel.
 EOF
 }
 
@@ -309,8 +310,9 @@ say "Kernel build complete"
 say "Release: $RELEASE"
 say "Checkpoint: $CHECKPOINT"
 say "Android boot image: $RELEASE/boot.img ($PANEL_NAME)"
-say 'LK2ND is built separately; its image is not stored in the mainline checkpoint.'
-say 'The boot image requires LK2ND and boots the ext4 rootfs by label debian-root from userdata.'
+say 'LK2ND is required to boot boot.img; build its image separately.'
+say 'The LK2ND image is not stored in the mainline checkpoint.'
+say 'The boot image boots the ext4 rootfs by label debian-root from userdata.'
 if [ -n "$SOURCE_DIRTY" ]; then
   say 'WARNING: the kernel checkout had uncommitted changes; see source-report.txt.'
 fi
