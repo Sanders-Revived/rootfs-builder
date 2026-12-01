@@ -3,6 +3,7 @@
 Builder reproduzivel e enxuto para o Motorola Moto G5S Plus (Sanders). O
 kernel e o firmware sao clonados automaticamente para caches ignorados pelo
 Git; o repositorio guarda somente o codigo do builder e a receita Debian.
+O LK2ND é um projeto separado e não é dependência do checkpoint mainline.
 
 ## Build do kernel
 
@@ -14,8 +15,8 @@ bash sh/build.sh kernel
 Por padrao, o script usa:
 
 ```text
-repository: https://github.com/Sanders-Revived/linux.git
-ref: barni2000/7.3/develop
+repository: https://gitlab.com/vanadium-oss/msm8953/Mainline/linux.git
+ref: msm8953/latest
 cache: cache/sources/linux
 firmware: https://gitlab.com/vanadium-oss/motorola-msm8953/mainline/sanders-firmware
 ```
@@ -39,8 +40,12 @@ O build publica em `build/mainline/releases/` uma única imagem universal:
 
 - `Image.gz`, `sanders.dtb` e `dt.img` (QCDT v2 para o lk2nd);
 - `boot.img` Android legado com seleção automática de painel pelo lk2nd;
-- `lk2nd.img`, configuração, `System.map`, `vmlinux`, módulos `.tar.zst` e
-  `SHA256SUMS`.
+- configuração, `System.map`, `vmlinux`, módulos `.tar.zst` e `SHA256SUMS`.
+
+O `lk2nd.img` é compilado à parte no projeto
+[`Sanders-Revived/lk2nd`](https://github.com/Sanders-Revived/lk2nd). Este
+builder gera o QCDT e o `boot.img` que o LK2ND usa, mas não guarda a imagem do
+LK2ND no checkpoint mainline.
 
 O lk2nd lê o parâmetro `mdss_mdp.panel` herdado do bootloader stock e troca a
 compatibilidade do nó de painel no DTB antes de entregar o kernel. Assim a
@@ -66,7 +71,7 @@ lk2nd; assim ele nao depende da variante de `mkbootimg` instalada no host.
 
 ## Debian arm64
 
-O fluxo Debian depende do checkpoint do kernel e gera uma receita mínima com
+O fluxo Debian usa um checkpoint mainline válido e gera uma receita mínima com
 `mmdebstrap`, incluindo `Image.gz`, o DTB Sanders universal, `System.map`,
 config e módulos em `/boot` e `/lib/modules`. Os formatos gerados são:
 
@@ -74,11 +79,13 @@ config e módulos em `/boot` e `/lib/modules`. Os formatos gerados são:
 - imagem ext4 de 1024 MiB, com no minimo 64 MiB livres.
 
 ```sh
-bash sh/build.sh kernel
-bash sh/build.sh rootfs debian
-# ou, em uma etapa:
-bash sh/build.sh all
+bash sh/build.sh rootfs debian  # compila mainline se o checkpoint faltar
+bash sh/build.sh all            # compila mainline e depois o Debian
 ```
+
+Se o checkpoint mainline estiver ausente, incompleto ou usar um boot command
+line antigo, `rootfs` compila o kernel antes de iniciar a receita. Um
+checkpoint válido é reutilizado sem recompilar.
 
 No WSL, a receita usa o modo `root` do `mmdebstrap` com `qemu-aarch64-static`
 dentro do chroot. Isso evita a combinação instável de `fakechroot`/`fakeroot`
@@ -132,10 +139,11 @@ ser carregada pelo `lk2nd`. Isso apaga o Android e os dados do usuario; faca
 backup antes:
 
 ```sh
-fastboot boot lk2nd.img       # pelo fastboot stock; temporario
+fastboot boot /path/to/lk2nd.img  # build separado; pelo fastboot stock
 # reinicie no lk2nd/fastboot e execute novamente:
-fastboot flash userdata debian-trixie-arm64-sanders-7.3.0-<release>.ext4
-fastboot flash boot boot.img # Tianma/DJN selecionado pelo lk2nd
+fastboot flash userdata debian-trixie-arm64-sanders-<kernel-release>.ext4
+fastboot flash lk2nd /path/to/lk2nd.img
+fastboot flash boot boot.img     # Tianma/DJN selecionado pelo lk2nd
 fastboot reboot
 ```
 

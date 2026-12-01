@@ -7,8 +7,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 BUILD_ROOT="$ROOT/build"
 CACHE_ROOT="$ROOT/cache"
 
-KERNEL_URL="${SANDERS_KERNEL_URL:-https://github.com/Sanders-Revived/linux.git}"
-KERNEL_REF="${SANDERS_KERNEL_REF:-barni2000/7.3/develop}"
+KERNEL_URL="${SANDERS_KERNEL_URL:-https://gitlab.com/vanadium-oss/msm8953/Mainline/linux.git}"
+KERNEL_REF="${SANDERS_KERNEL_REF:-msm8953/latest}"
 KERNEL_DIR="${SANDERS_KERNEL_CACHE_DIR:-$CACHE_ROOT/sources/linux}"
 FIRMWARE_URL="${SANDERS_FIRMWARE_URL:-https://gitlab.com/vanadium-oss/motorola-msm8953/mainline/sanders-firmware.git}"
 FIRMWARE_REF="${SANDERS_FIRMWARE_REF:-main}"
@@ -25,7 +25,6 @@ RELEASES="$BUILD_ROOT/mainline/releases"
 CHECKPOINT="$CACHE_ROOT/mainline/checkpoint"
 MODULE_CACHE="$CACHE_ROOT/mainline/modules"
 CCACHE_DIR="$CACHE_ROOT/mainline/ccache"
-LK2ND_IMAGE="${SANDERS_LK2ND_IMAGE:-/home/light/lk2nd/build-lk2nd-msm8953/lk2nd.img}"
 
 export LC_ALL=C
 
@@ -56,9 +55,17 @@ require_build_tools() {
 }
 
 acquire_lock() {
+  if [ "${SANDERS_BUILD_LOCK_HELD:-}" = "$CACHE_ROOT/.build.lock" ]; then
+    if ! { : >&9; } 2>/dev/null; then
+      die 'Build lock was marked inherited but is not open.'
+    fi
+    return
+  fi
+
   mkdir -p "$CACHE_ROOT/mainline"
   exec 9>"$CACHE_ROOT/.build.lock"
   flock -x 9 || die 'Could not acquire the local build lock.'
+  export SANDERS_BUILD_LOCK_HELD="$CACHE_ROOT/.build.lock"
 }
 
 ensure_kernel_source() {
@@ -174,14 +181,14 @@ kernel_release() {
 
 ensure_checkpoint() {
   [ -s "$CHECKPOINT/kernel-release.txt" ] || \
-    die 'No kernel checkpoint. Run: bash sh/build.sh kernel'
+    die 'No mainline checkpoint. Run: bash sh/build.sh kernel'
   [ -s "$CHECKPOINT/panel.txt" ] || die 'Checkpoint panel selection is missing.'
   [ -s "$CHECKPOINT/kernel.config" ] || die 'Checkpoint config is missing.'
   [ -s "$CHECKPOINT/Image.gz" ] || die 'Checkpoint Image.gz is missing.'
   [ -s "$CHECKPOINT/sanders.dtb" ] || die 'Checkpoint Sanders DTB is missing.'
+  [ -s "$CHECKPOINT/System.map" ] || die 'Checkpoint System.map is missing.'
   [ -s "$CHECKPOINT/dt.img" ] || die 'Checkpoint QCDT image is missing.'
   [ -s "$CHECKPOINT/boot.img" ] || die 'Checkpoint boot.img is missing.'
-  [ -s "$CHECKPOINT/lk2nd.img" ] || die 'Checkpoint lk2nd.img is missing.'
   [ -s "$CHECKPOINT/bootimg-info.txt" ] || die 'Checkpoint bootimg-info.txt is missing.'
   grep -q 'root=PARTUUID=c2f3b3c6-acb4-332f-fe55-920f956be79d' "$CHECKPOINT/bootimg-info.txt" || die \
     'Checkpoint boot image uses an obsolete root device; rebuild the kernel checkpoint.'
@@ -191,6 +198,10 @@ ensure_checkpoint() {
   archive="$CHECKPOINT/kernel-modules-$krel.tar.zst"
   [ -s "$archive" ] || die "Checkpoint modules are missing: $archive"
   printf '%s\n' "$krel"
+}
+
+mainline_checkpoint_ready() {
+  (ensure_checkpoint >/dev/null 2>&1)
 }
 
 new_stamp() { date -u +%Y%m%d%H%M%S; }

@@ -5,6 +5,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 printf 'Project: %s\n' "$ROOT"
 printf 'Kernel URL:   %s\n' "$KERNEL_URL"
 printf 'Kernel cache: %s\n' "$KERNEL_DIR"
+printf 'LK2ND:        separate build (not required by the mainline checkpoint)\n'
 if [ -d "$KERNEL_DIR/.git" ]; then
   printf 'Commit:       %s\n' "$(git -C "$KERNEL_DIR" rev-parse --short HEAD)"
   if ! git -C "$KERNEL_DIR" diff --quiet || \

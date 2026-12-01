@@ -11,6 +11,8 @@ case "$DISTRO" in
     cat <<EOF
 Usage: bash sh/build.sh rootfs [debian]
 
+Reuses a valid mainline checkpoint or builds mainline first when needed.
+
 The Debian recipe is at:
   $ROOT/sources/rootfs/debian/build.sh
 
@@ -29,6 +31,12 @@ esac
 
 require_commands git tar zstd
 acquire_lock
+if ! mainline_checkpoint_ready; then
+  say 'No valid mainline checkpoint; building the kernel first.'
+  SANDERS_BUILD_LOCK_HELD="$CACHE_ROOT/.build.lock" \
+    bash "$ROOT/sh/mainline/build.sh"
+fi
+
 ensure_firmware_source
 KREL="$(ensure_checkpoint)"
 RECIPE="$ROOT/sources/rootfs/debian/build.sh"

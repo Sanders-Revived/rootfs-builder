@@ -14,14 +14,17 @@ SANDERS MAINLINE BUILDER
   bash sh/build.sh rootfs [debian]
   bash sh/build.sh all [--clean|--reuse]
 
-The builder clones the kernel branch barni2000/7.3/develop from
-https://github.com/Sanders-Revived/linux.git into its ignored cache.
+The builder clones the kernel branch msm8953/latest from
+https://gitlab.com/vanadium-oss/msm8953/Mainline/linux.git into its ignored cache.
+LK2ND is a separate project and is not required for kernel or rootfs builds.
+The rootfs command builds mainline automatically when its checkpoint is missing
+or invalid. `all --reuse` reuses it when valid and builds it when needed.
 
 The builder supports only Debian arm64. It clones the Sanders firmware from
 the Vanadium OSS GitLab repository during the rootfs build. It does not run
 GitHub Actions or install host packages automatically. The boot image requires
-lk2nd: boot lk2nd.img once from stock fastboot, then flash the actual boot.img
-from the lk2nd fastboot interface.
+LK2ND from its separate project: boot that project's image from stock fastboot,
+then flash boot.img from the LK2ND fastboot interface.
 
 One universal boot image is emitted. LK2ND carries the panel identifier from
 the stock bootloader (`mdss_mdp.panel`) and rewrites the Sanders DTB to the
@@ -40,7 +43,7 @@ case "$command" in
   all)
     case "${1:-}" in
       --clean) bash "$ROOT/sh/mainline/build.sh" --clean ;;
-      --reuse) bash "$ROOT/sh/mainline/build.sh" --reuse ;;
+      --reuse) exec bash "$ROOT/sh/rootfs/build.sh" debian ;;
       '') bash "$ROOT/sh/mainline/build.sh" ;;
       *) usage; exit 2 ;;
     esac

@@ -26,8 +26,10 @@ Overrides:
   SANDERS_KERNEL_OUT, JOBS,
   SANDERS_GPU_FIRMWARE_ROOT, SANDERS_GPU_FIRMWARE_STAGE,
   SANDERS_GPU_FIRMWARE_SOURCE_URL,
-  SANDERS_BOOT_CMDLINE, SANDERS_LK2ND_IMAGE,
+  SANDERS_BOOT_CMDLINE,
   SANDERS_KERNEL_DEBUG_INFO (default: 0)
+
+LK2ND is built separately and is not required for this kernel build.
 EOF
 }
 
@@ -45,7 +47,6 @@ acquire_lock
 ensure_kernel_source
 ensure_firmware_source
 prepare_gpu_firmware
-[ -s "$LK2ND_IMAGE" ] || die "LK2ND image not found: $LK2ND_IMAGE"
 
 KEEP_DEBUG_INFO="${SANDERS_KERNEL_DEBUG_INFO:-0}"
 case "$KEEP_DEBUG_INFO" in
@@ -148,7 +149,6 @@ rm -rf "$MODULES_STAGE"
 
 cp "$IMAGE" "$STAGE/Image.gz"
 cp "$DTB" "$STAGE/sanders.dtb"
-cp "$LK2ND_IMAGE" "$STAGE/lk2nd.img"
 cp "$KERNEL_OUT/.config" "$STAGE/kernel.config"
 cp "$KERNEL_OUT/System.map" "$STAGE/System.map"
 cp "$KERNEL_OUT/vmlinux" "$STAGE/vmlinux"
@@ -243,8 +243,10 @@ root=$BOOT_ROOT
 cmdline=$BOOT_CMDLINE
 requires_lk2nd=true
 lk2nd_boot_partition_offset=512KiB
-install_stock_fastboot=fastboot boot lk2nd.img
-install_lk2nd_fastboot=fastboot flash lk2nd lk2nd.img; fastboot flash boot boot.img
+lk2nd_project=https://github.com/Sanders-Revived/lk2nd
+lk2nd_image=provided-by-separate-build
+install_stock_fastboot=fastboot boot /path/to/lk2nd.img
+install_lk2nd_fastboot=fastboot flash lk2nd /path/to/lk2nd.img; fastboot flash boot boot.img
 EOF
 }
 
@@ -267,7 +269,8 @@ write_boot_image_info Image.gz dt.img "$STAGE/bootimg-info.txt"
   printf 'panel=auto (%s)\n' "$PANEL_NAME"
   printf 'bootimg_tool=sh/mainline/make-bootimg-qcdt.py\n'
   printf 'bootimg_cmdline=%s\n' "$BOOT_CMDLINE"
-  printf 'lk2nd_image=external/lk2nd.img\n'
+  printf 'lk2nd_project=https://github.com/Sanders-Revived/lk2nd\n'
+  printf 'lk2nd_image=provided-by-separate-build\n'
   printf 'lk2nd_partition=lk2nd\n'
   printf 'bootimg=Image.gz + dt.img (%s)\n' "$PANEL_NAME"
   printf 'built_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -275,7 +278,6 @@ write_boot_image_info Image.gz dt.img "$STAGE/bootimg-info.txt"
 
 (cd "$STAGE" && sha256sum \
   Image.gz Image.gz-dtb dt.img boot.img \
-  lk2nd.img \
   bootimg-info.txt sanders.dtb panel.txt \
   kernel.config System.map vmlinux kernel-release.txt \
   "kernel-modules-$KREL.tar.zst" > SHA256SUMS)
@@ -307,7 +309,7 @@ say "Kernel build complete"
 say "Release: $RELEASE"
 say "Checkpoint: $CHECKPOINT"
 say "Android boot image: $RELEASE/boot.img ($PANEL_NAME)"
-say "LK2ND: $RELEASE/lk2nd.img (flash to the lk2nd partition, not boot)"
+say 'LK2ND is built separately; its image is not stored in the mainline checkpoint.'
 say 'The boot image requires LK2ND and boots the ext4 rootfs by label debian-root from userdata.'
 if [ -n "$SOURCE_DIRTY" ]; then
   say 'WARNING: the kernel checkout had uncommitted changes; see source-report.txt.'
